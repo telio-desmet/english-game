@@ -5,7 +5,7 @@ A quick English quiz duel between two players on **one screen**, played with a s
 ## How it works
 
 1. Open the site and leave it on **"Game in progress…"** while you play something else.
-2. At a random moment (every 1–10 min) the screen flashes **"DUEL!"** with a siren. The person who was playing picks an opponent.
+2. At a random moment (every 3–7 min) the screen flashes **"DUEL!"** with a siren. The person who was playing picks an opponent.
    - **Duel now** shows the alert right away.
    - If the device was asleep at that moment (locked screen, background tab), the alert shows as soon as it wakes up.
 3. The referee types both names, the time per player (60 s by default), who starts (random by default) and the question categories, then starts the duel.

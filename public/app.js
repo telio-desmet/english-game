@@ -50,12 +50,12 @@ const sfx = {
 };
 
 // ---------- the random "DUEL!" alert ----------
-// Goes off at a random moment (1–10 min by default) while the waiting screen is shown.
+// Goes off at a random moment (3–7 min by default) while the waiting screen is shown.
 // If the device was asleep at that moment (locked screen, background tab), it shows as soon as it wakes up.
 // For testing: add ?alert=0.1-0.2 to the URL (minutes).
 const [ALERT_MIN, ALERT_MAX] = (() => {
   const m = /^(\d*\.?\d+)-(\d*\.?\d+)$/.exec(new URLSearchParams(location.search).get('alert') || '');
-  return m ? [Number(m[1]), Math.max(Number(m[1]), Number(m[2]))] : [1, 10];
+  return m ? [Number(m[1]), Math.max(Number(m[1]), Number(m[2]))] : [3, 7];
 })();
 let alertAt = 0;
 function scheduleAlert() { alertAt = Date.now() + (ALERT_MIN + Math.random() * (ALERT_MAX - ALERT_MIN)) * 60000; }
