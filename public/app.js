@@ -21,7 +21,7 @@ let screen = 'waiting';   // waiting | alert | setup | play | over
 let game = null;
 
 function toast(msg) {
-  const t = $('#toast'); t.textContent = msg; t.className = 'toast show';
+  const t = $('#toast'); t.textContent = msg; t.className = 'toast show pop';
   clearTimeout(toast.t); toast.t = setTimeout(() => t.className = 'toast', 2500);
 }
 
@@ -69,7 +69,7 @@ function showAlert() {
   let on = false; clearInterval(showAlert.flash);
   showAlert.flash = setInterval(() => {
     if (screen !== 'alert') { clearInterval(showAlert.flash); document.title = 'English Duel'; return; }
-    document.title = (on = !on) ? '⚔️ DUEL! ⚔️' : 'English Duel';
+    document.title = (on = !on) ? 'DUEL!' : 'English Duel';
   }, 700);
 }
 
@@ -98,6 +98,14 @@ function newQuestion() {
   for (let k = choices.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [choices[k], choices[j]] = [choices[j], choices[k]]; }
   game.q = { c: q.c, q: q.q, choices, correct: choices.indexOf(q.a) };
   game.feedback = null;
+  setTimeout(popQ, 0);   // animate the new question card right after it renders
+}
+
+function popQ() {
+  const qc = $('#qcard'), ch = $('#choices');
+  if (qc) qc.classList.add('pop');
+  if (ch) ch.classList.add('pop');
+  setTimeout(() => { if (qc) qc.classList.remove('pop'); if (ch) ch.classList.remove('pop'); }, 480);
 }
 
 function startGame(names, seconds, categories, first) {
@@ -121,6 +129,8 @@ function answer(choice) {
   if (ok) {
     // correct: +1, my clock stops, short pause, then it's the opponent's turn
     p.score++;
+    const sEl = $('#score' + (game.turn + 1));
+    if (sEl) { sEl.classList.remove('bump'); sEl.offsetWidth; sEl.classList.add('bump'); }
     stopClock();
     sfx.good();
     game.phase = 'switching';
@@ -152,6 +162,7 @@ function finish(loser) {
   saved.set('history', history);
   sfx.end();
   go('over');
+  setTimeout(() => { const el = $('#fp' + game.winner); if (el) el.classList.add('flash'); }, 60);
 }
 
 function backToWaiting() { game = null; scheduleAlert(); go('waiting'); }
@@ -169,10 +180,10 @@ function go(s) { screen = s; render(); }
 const screens = {
   waiting: () => `
     <div class="waiting">
-      <div class="dice">🎲</div>
       <h1>Game in progress…</h1>
+      <div class="ready-line"><span class="ready-mark"></span>Wait for the next duel</div>
       <p class="muted">A duel can break out at any moment. Keep playing!</p>
-      <button class="btn small ghost mt" id="duelNow">⚔️ Duel now</button>
+      <button class="btn small ghost mt" id="duelNow">Duel now</button>
     </div>
     ${history.length ? `<div class="panel narrowpanel"><h2>Last duels</h2><ul class="hist">${history.map(h => `
       <li><span class="${h.w === 0 ? 'w' : ''}">${esc(h.a)}</span> <b>vs</b> <span class="${h.w === 1 ? 'w' : ''}">${esc(h.b)}</span>
@@ -180,7 +191,7 @@ const screens = {
 
   alert: () => `
     <div class="alert">
-      <div class="alert-title">⚔️ DUEL! ⚔️</div>
+      <div class="alert-title">DUEL!</div>
       <p>The person who was playing must choose an opponent!</p>
       <button class="btn big light" id="accept">Accept the duel</button>
     </div>`,
@@ -190,7 +201,7 @@ const screens = {
     const names = s.names || ['', ''], cats = s.categories || CATEGORIES;
     return `
     <div class="panel narrowpanel">
-      <h2>🧑‍⚖️ New duel</h2>
+      <h2>New duel</h2>
       <div class="row">
         <div><label>Player 1</label><input type="text" id="n1" maxlength="20" placeholder="Name" autocomplete="off" value="${esc(names[0])}"></div>
         <div class="vs">VS</div>
@@ -214,7 +225,7 @@ const screens = {
       </div>
       <div class="row mt">
         <button class="btn" id="cancelSetup" style="flex:0 0 auto">← Back</button>
-        <button class="btn ok big" id="start">⚔️ Start the duel</button>
+        <button class="btn ok big" id="start">Start the duel</button>
       </div>
     </div>`;
   },
@@ -224,10 +235,10 @@ const screens = {
     const clock = (i) => {
       const active = i === g.turn && g.phase !== 'countdown';
       return `<div class="clock p${i + 1} ${active ? 'active' : 'idle'}" id="clock${i}">
-        ${active ? '<span class="turnflag">▼ playing</span>' : ''}
+        ${active ? '<span class="turnflag">playing</span>' : ''}
         <div class="name">${esc(g.players[i].name)}</div>
         <div class="time" id="time${i}">${fmt(timeLeft(i))}</div>
-        <div class="score">✔ ${g.players[i].score} correct</div>
+        <div class="score" id="score${i + 1}">${g.players[i].score} correct</div>
       </div>`;
     };
     let middle;
@@ -235,18 +246,18 @@ const screens = {
       middle = `<div class="center"><div class="label">${esc(me.name)} starts — get ready…</div><div class="countdown" id="countdown"></div></div>`;
     } else if (g.phase === 'switching') {
       const next = g.players[1 - g.turn];
-      middle = `<div class="handover">✔ Correct! <span>${esc(next.name)}, your turn!</span></div>`;
+      middle = `<div class="handover">Correct! <span>${esc(next.name)}, your turn!</span></div>`;
     } else if (g.phase === 'paused') {
-      middle = `<div class="handover paused">⏸ Paused <button class="btn primary" id="resume">▶ Resume</button></div>`;
+      middle = `<div class="handover paused">Paused <button class="btn primary" id="resume">Resume</button></div>`;
     } else {
       const fb = g.feedback;
       middle = `
-        <div class="qcard turn-p${g.turn + 1}">
+        <div class="qcard turn-p${g.turn + 1}" id="qcard">
           <div class="whose">${esc(me.name)}, your question:</div>
           <span class="cat">${esc(g.q.c)}</span>
           <div class="q">${esc(g.q.q)}</div>
         </div>
-        <div class="choices">${g.q.choices.map((c, i) => {
+        <div class="choices" id="choices">${g.q.choices.map((c, i) => {
           const cls = fb ? (i === g.q.correct ? 'right' : i === fb.choice ? 'wrong' : 'dim') : '';
           return `<button class="choice ${cls}" data-c="${i}" ${fb ? 'disabled' : ''}><kbd>${i + 1}</kbd> ${esc(c)}</button>`;
         }).join('')}</div>`;
@@ -255,8 +266,8 @@ const screens = {
       <div class="clocks">${clock(0)}${clock(1)}</div>
       ${middle}
       <div class="row small-actions mt">
-        ${g.phase === 'running' || g.phase === 'paused' ? `<button class="btn ghost" id="pause">${g.phase === 'paused' ? '▶ Resume' : '⏸ Pause'} <kbd>Space</kbd></button>` : ''}
-        <button class="btn ghost" id="abort">✖ Cancel duel</button>
+        ${g.phase === 'running' || g.phase === 'paused' ? `<button class="btn ghost" id="pause">${g.phase === 'paused' ? 'Resume' : 'Pause'} <kbd>Space</kbd></button>` : ''}
+        <button class="btn ghost" id="abort">Cancel duel</button>
       </div>`;
   },
 
@@ -265,24 +276,30 @@ const screens = {
     return `
     <div class="panel center">
       <div class="label">${esc(l.name)} ran out of time!</div>
-      <h1 class="result">🏆 ${esc(w.name)} wins!</h1>
+      <h1 class="result">${esc(w.name)} wins!</h1>
       <div class="final">
-        ${game.players.map((p, i) => `<div class="fp ${i ? 'B' : 'A'} ${i === game.winner ? 'win' : ''}">
+        ${game.players.map((p, i) => `<div class="fp ${i ? 'B' : 'A'} ${i === game.winner ? 'win' : ''}" id="fp${i}">
           <b>${esc(p.name)}</b><div class="pts">${fmt(p.left)}</div>
           <small>${p.score} correct out of ${p.answered} answered</small></div>`).join('')}
       </div>
       <div class="row mt narrow">
-        <button class="btn big" id="rematch">🔁 Rematch</button>
-        <button class="btn primary big" id="back">🎲 Back to the game</button>
+        <button class="btn big" id="rematch">Rematch</button>
+        <button class="btn primary big" id="back">Back to the game</button>
       </div>
     </div>`;
   },
 };
 
+// ---------- theme ----------
+function initTheme() { document.body.classList.toggle('light', saved.get('theme', 'dark') === 'light'); }
+function toggleTheme() { const on = document.body.classList.toggle('light'); saved.set('theme', on ? 'light' : 'dark'); }
+
 function render() {
+  initTheme();
   document.body.dataset.screen = screen;
   app.innerHTML = screens[screen]();
   const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
+  on('themeToggle', toggleTheme);
   on('duelNow', showAlert);
   on('accept', () => go('setup'));
   on('cancelSetup', backToWaiting);
@@ -338,14 +355,14 @@ function tick() {
   if (screen !== 'play' || !game) return;
   const now = Date.now();
   if (game.phase === 'countdown') {
-    if (now >= game.phaseUntil) { game.phase = 'running'; startClock(); sfx.go(); render(); return; }
+    if (now >= game.phaseUntil) { game.phase = 'running'; startClock(); render(); popQ(); sfx.go(); return; }
     const sec = Math.ceil((game.phaseUntil - now) / 1000);
-    const el = $('#countdown'); if (el) el.textContent = sec;
+    const el = $('#countdown'); if (el) { el.textContent = sec; el.classList.add('pop'); setTimeout(() => el.classList.remove('pop'), 220); }
     if (sec !== lastSec) { lastSec = sec; sfx.count(); }
     return;
   }
   if (game.phase === 'switching') {
-    if (now >= game.phaseUntil) { game.turn = 1 - game.turn; newQuestion(); game.phase = 'running'; startClock(); render(); }
+    if (now >= game.phaseUntil) { game.turn = 1 - game.turn; newQuestion(); game.phase = 'running'; startClock(); render(); popQ(); }
     return;
   }
   if (game.phase !== 'running') return;

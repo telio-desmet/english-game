@@ -4,12 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>English Duel</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚔️</text></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text x='10' y='78' font-size='78' font-family='Georgia' fill='%23D9A54B'>D</text></svg>">
   <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&display=swap">
 </head>
 <body>
   <header class="top">
-    <span class="brand">⚔️ English Duel</span>
+    <span class="brand">English Duel</span>
+    <button class="theme-toggle" id="themeToggle" aria-label="Basculer le thème" title="Basculer le thème">
+      <span class="icon-sun"></span><span class="icon-moon"></span>
+    </button>
   </header>
   <main id="app"></main>
   <div id="toast" class="toast"></div>
